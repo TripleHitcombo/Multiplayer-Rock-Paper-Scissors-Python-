@@ -1,0 +1,237 @@
+import pygame
+from network import Network # import libraries
+
+pygame.font.init() 
+
+WIDTH, HEIGHT = 420, 350
+WIN = pygame.display.set_mode((WIDTH, HEIGHT)) 
+pygame.display.set_caption("Client")
+
+NAME_COLORS = [(20, 90, 160), (20, 130, 60)]  # different colors for player names
+
+class Button: # draw the buttons for each option
+    def __init__(self, text, x, y, color):
+        self.text = text
+        self.x = x
+        self.y = y
+        self.color = color
+        self.width = 110
+        self.height = 50
+
+    def draw(self, win):
+        pygame.draw.rect(win, self.color, (self.x, self.y, self.width, self.height))
+        font = pygame.font.SysFont("AvantGarde", 20)
+        text = font.render(self.text, 1, (255, 255, 255))
+        win.blit(
+            text,
+            (
+                self.x + self.width // 2 - text.get_width() // 2,
+                self.y + self.height // 2 - text.get_height() // 2,
+            ),
+        )
+
+    def click(self, pos):
+        x1, y1 = pos
+        return (self.x <= x1 <= self.x + self.width) and (self.y <= y1 <= self.y + self.height)
+
+BTNS = [
+    Button("Rock", 20, 280, (0, 0, 0)),
+    Button("Paper", 155, 280, (0, 160, 0)), 
+    Button("Scissors", 290, 280, (160, 0, 0)),
+]
+
+def redraw_window(win, game, p):
+  
+    bg = (245, 245, 245)  # background for players, ensure they are different colours!
+    try:
+        bg = game.bg_colors[p]
+    except:
+        pass
+
+    win.fill(bg)
+
+    font_big = pygame.font.SysFont("AvantGarde", 26)
+    font_small = pygame.font.SysFont("AvantGarde", 20)
+
+    if not game.connected():
+        text = font_big.render("Waiting for player...", 1, (180, 50, 50)) # let player know we are waiting for another to connect
+        win.blit(text, (WIDTH // 2 - text.get_width() // 2, HEIGHT // 2 - text.get_height() // 2))
+        pygame.display.update()
+        return
+
+    
+    if getattr(game, "aborted", False):
+        t1 = font_big.render("Match Aborted", 1, (180, 50, 50))
+        t2 = font_small.render(getattr(game, "abort_msg", "Opponent disconnected."), 1, (0, 0, 0)) # let player know another has aborted
+        t3 = font_small.render("Press Q to quit", 1, (0, 0, 0)) # tell player they need to quit
+        win.blit(t1, (WIDTH // 2 - t1.get_width() // 2, 60))
+        win.blit(t2, (WIDTH // 2 - t2.get_width() // 2, 120))
+        win.blit(t3, (WIDTH // 2 - t3.get_width() // 2, 160))
+        pygame.display.update()
+        return
+
+    
+    name0 = game.names[0] or "Player 0" # display the names and scores for each player
+    name1 = game.names[1] or "Player 1"
+    score0 = game.scores[0]
+    score1 = game.scores[1]
+
+    left = font_small.render(f"{name0}: {score0}", 1, NAME_COLORS[0])
+    right = font_small.render(f"{name1}: {score1}", 1, NAME_COLORS[1])
+
+    win.blit(left, (15, 10))
+    win.blit(right, (WIDTH - right.get_width() - 15, 10))
+
+   
+    if game.game_over: # game over screen
+        winner = game.winner_id
+        you_win = (winner == p)
+
+        t = font_big.render("YOU WIN!" if you_win else "YOU LOSE!", 1, (0, 0, 0)) # display to client whether they win or lose
+        win.blit(t, (WIDTH // 2 - t.get_width() // 2, 80))
+
+        sub = font_small.render(f"Winner: {game.names[winner] or ('P'+str(winner))}", 1, (0, 0, 0)) # display the overall winner
+        win.blit(sub, (WIDTH // 2 - sub.get_width() // 2, 120))
+
+        hint1 = font_small.render("Press R for rematch", 1, (0, 0, 0)) # show the screen asking whether they wish to quit or play again
+        hint2 = font_small.render("Press Q to quit", 1, (0, 0, 0))
+        win.blit(hint1, (WIDTH // 2 - hint1.get_width() // 2, 170))
+        win.blit(hint2, (WIDTH // 2 - hint2.get_width() // 2, 200))
+
+        pygame.display.update()
+        return
+
+   
+    title = font_big.render("Your Move", 1, (0, 0, 0)) # normal play screen
+    win.blit(title, (WIDTH // 2 - title.get_width() // 2, 45))
+
+    move1 = game.get_player_move(0)
+    move2 = game.get_player_move(1)
+
+  
+    if game.bothWent():  # show moves
+        t1 = font_small.render(str(move1), 1, (0, 0, 0))
+        t2 = font_small.render(str(move2), 1, (0, 0, 0))
+    else:
+        if game.p1Went:
+            t1 = font_small.render("Locked In" if p != 0 else str(move1 or ""), 1, (0, 0, 0)) # when a user picks something, only show this
+        else:
+            t1 = font_small.render("Waiting...", 1, (0, 0, 0)) # we are waiting a player to choose a move
+
+        if game.p2Went:
+            t2 = font_small.render("Locked In" if p != 1 else str(move2 or ""), 1, (0, 0, 0))
+        else:
+            t2 = font_small.render("Waiting...", 1, (0, 0, 0))
+
+    win.blit(t1, (90, 160))
+    win.blit(t2, (260, 160))
+
+   
+    if game.round_over: # round result text
+        r = font_small.render(game.last_result, 1, (0, 0, 0)) 
+        win.blit(r, (WIDTH // 2 - r.get_width() // 2, 215))
+
+    for b in BTNS: 
+        b.draw(win)
+
+    pygame.display.update()
+
+def menu_screen(): # intro menu screen, can add a full intro screen later
+    clock = pygame.time.Clock()
+    while True:
+        clock.tick(60)
+        WIN.fill((0, 0, 0))
+        font = pygame.font.SysFont("AvantGarde", 32)
+        text = font.render("Click to Begin...", 1, (255, 255, 255))
+        WIN.blit(text, (WIDTH // 2 - text.get_width() // 2, HEIGHT // 2 - text.get_height() // 2))
+        pygame.display.update()
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                return False
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                return True
+
+def main(n, player):
+    clock = pygame.time.Clock() # use internal clock
+    run = True
+
+    while run:
+        clock.tick(60) # frame count
+
+        try:
+            game = n.send("get")
+        except:
+            print("Couldn't get game") # if no game found, let user know
+            break
+
+        redraw_window(WIN, game, player)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT: 
+                run = False
+                break
+
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_q:
+                    try:
+                        n.send("quit") # quit the game with q
+                    except:
+                        pass
+                    run = False
+                    break
+
+                if event.key == pygame.K_r and game.game_over:
+                    try:
+                        n.send("rematch") # rematch when game is over with r
+                    except:
+                        pass
+
+            if event.type == pygame.MOUSEBUTTONDOWN and game.connected() and not game.game_over and not game.aborted:
+                pos = pygame.mouse.get_pos()
+                for b in BTNS:
+                    if b.click(pos):
+                        if player == 0 and not game.p1Went:
+                            n.send(b.text)
+                        elif player == 1 and not game.p2Went:
+                            n.send(b.text)
+
+       
+        if game.round_over and not game.game_over and not game.aborted:
+            pygame.time.delay(600)
+            try:
+                n.send("reset") # if round over but match not over, reset after a short delay so result can be seen
+            except:
+                pass
+
+    pygame.quit()
+
+if __name__ == "__main__":
+    SERVER_IP = "127.0.0.1" # this is what we are checking, these are defaults
+    PORT = 4040
+
+    
+    while True:
+        n = Network(SERVER_IP, PORT) # when the server and port are correct, change for final version
+
+        mode = input("login or register? ").strip().lower() # use .lower to allow mistyping
+        if mode not in ("login", "register"):
+            print("Type 'login' or 'register'") # make sure they type login or register
+            n.close()
+            continue
+
+        user = input("username: ").strip() # remove whitespace before and after input for validation
+        pw = input("password: ").strip()
+
+        if n.authenticate(mode, user, pw):
+            break
+
+        n.close()
+
+    player = int(n.getP()) # show whether player 0 or 1
+    print("You are player", player)
+
+    if menu_screen():# show menu or quit
+        main(n, player) 
+    else:
+        pygame.quit()
