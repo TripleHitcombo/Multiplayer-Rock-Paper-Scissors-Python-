@@ -1,0 +1,50 @@
+{
+  "carl": {
+    "pw": "$2b$12$UISG5KVAbOJNH/XsmZqiy.vqZ5Lev.iqCydennpNUmAIlafA.xILC",
+    "wins": 1,
+    "losses": 0,
+    "points": 1,
+    "fails": 0,
+    "locked": false
+  },
+  "dan": {
+    "pw": "$2b$12$BJGWB/UWvpANZHQJvQTX/e7OnIN70SaEpzrIe1ugFp9OB6PJfxLhu",
+    "wins": 0,
+    "losses": 1,
+    "points": -1,
+    "fails": 0,
+    "locked": false
+  },
+  "mike": {
+    "pw": "$2b$12$vAp7uM.SpHmNhHAHcBbAue9CkW5n5rWKmllAi69pHhsNLrhUDpcs2",
+    "wins": 0,
+    "losses": 0,
+    "points": 0,
+    "fails": 0,
+    "locked": false
+  },
+  "jess": {
+    "pw": "$2b$12$WPW2ht8PMiSt6PSoivnw8eZsdbKTeTco6H6xinkGdywlG74lr4DiS",
+    "wins": 0,
+    "losses": 0,
+    "points": 0,
+    "fails": 0,
+    "locked": false
+  },
+  "kirk": {
+    "pw": "$2b$12$kDon7yn70LGne6UeqO876.9N9Y6uiTMQGn4C8P5yQeRoLCQoue/Sm",
+    "wins": 0,
+    "losses": 0,
+    "points": 0,
+    "fails": 0,
+    "locked": false
+  },
+  "rach": {
+    "pw": "$2b$12$qR4UH2A1W/fDzS5yNx37J.2EfeY.UUPfGHbvQoKEY7wLfdwp3Fec.",
+    "wins": 0,
+    "losses": 0,
+    "points": 0,
+    "fails": 0,
+    "locked": false
+  }
+}
